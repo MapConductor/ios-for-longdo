@@ -10,15 +10,15 @@ import UIKit
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
-public protocol LongdoMapDesignTypeProtocol : MapConductorCore::MapDesignTypeProtocol where Self.Identifier == Swift::String {
+public protocol LongdoMapDesignTypeProtocol : MapConductorFoundation::MapDesignTypeProtocol where Self.Identifier == Swift::String {
   var layerName: Swift::String { get }
 }
 public typealias LongdoMapDesignType = any MapConductorForLongdo::LongdoMapDesignTypeProtocol
 public struct LongdoDesign : MapConductorForLongdo::LongdoMapDesignTypeProtocol, Swift::Hashable {
   public let id: Swift::String
   public let layerName: Swift::String
-  public let attributionRules: [MapConductorCore::AttributionRule]
-  public init(id: Swift::String, layerName: Swift::String, attributionRules: [MapConductorCore::AttributionRule] = [])
+  public let attributionRules: [MapConductorFoundation::AttributionRule]
+  public init(id: Swift::String, layerName: Swift::String, attributionRules: [MapConductorFoundation::AttributionRule] = [])
   public func getValue() -> Swift::String
   public static let None: MapConductorForLongdo::LongdoDesign
   public static let Normal: MapConductorForLongdo::LongdoDesign
@@ -49,7 +49,7 @@ public enum LongdoInitSDK {
   public static func resolveApiKey(_ explicit: Swift::String? = nil) -> Swift::String?
 }
 @_Concurrency::MainActor @preconcurrency public struct LongdoMapView : SwiftUICore::View {
-  @_Concurrency::MainActor @preconcurrency public init(state: MapConductorForLongdo::LongdoViewState, apiKey: Swift::String? = nil, cameraRestriction: MapConductorCore::CameraRestriction? = nil, onMapLoaded: MapConductorCore::OnMapLoadedHandler<MapConductorForLongdo::LongdoViewState>? = nil, onMapClick: MapConductorCore::OnMapEventHandler? = nil, onMapLongClick: MapConductorCore::OnMapEventHandler? = nil, onCameraMoveStart: MapConductorCore::OnCameraMoveHandler? = nil, onCameraMove: MapConductorCore::OnCameraMoveHandler? = nil, onCameraMoveEnd: MapConductorCore::OnCameraMoveHandler? = nil, sdkInitialize: (() -> Swift::Void)? = nil, style: (any MapConductorCore::MapViewStyle)? = nil, onStyleDiagnostics: (([Swift::String]) -> Swift::Void)? = nil, @MapConductorCore::MapViewContentBuilder content: @escaping () -> MapConductorCore::MapViewContent = { MapViewContent() })
+  @_Concurrency::MainActor @preconcurrency public init(state: MapConductorForLongdo::LongdoViewState, apiKey: Swift::String? = nil, cameraRestriction: MapConductorFoundation::CameraRestriction? = nil, onMapLoaded: MapConductorFoundation::OnMapLoadedHandler<MapConductorForLongdo::LongdoViewState>? = nil, onMapClick: MapConductorFoundation::OnMapEventHandler? = nil, onMapLongClick: MapConductorFoundation::OnMapEventHandler? = nil, onCameraMoveStart: MapConductorFoundation::OnCameraMoveHandler? = nil, onCameraMove: MapConductorFoundation::OnCameraMoveHandler? = nil, onCameraMoveEnd: MapConductorFoundation::OnCameraMoveHandler? = nil, sdkInitialize: (() -> Swift::Void)? = nil, style: (any MapConductorFoundation::MapViewStyle)? = nil, onStyleDiagnostics: (([Swift::String]) -> Swift::Void)? = nil, @MapConductorSwiftUI::MapViewContentBuilder content: @escaping () -> MapConductorSwiftUI::MapViewContent = { MapViewContent() })
   @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
     get
   }
@@ -58,7 +58,7 @@ public enum LongdoInitSDK {
 @_hasMissingDesignatedInitializers final public class LongdoActualMarker {
   @objc deinit
 }
-final public class LongdoViewState : MapConductorCore::MapViewState<MapConductorForLongdo::LongdoMapDesignType> {
+final public class LongdoViewState : MapConductorFoundation::MapViewState<MapConductorForLongdo::LongdoMapDesignType> {
   final public var mapViewHolder: MapConductorForLongdo::LongdoMapViewHolder? {
     get
   }
@@ -66,17 +66,17 @@ final public class LongdoViewState : MapConductorCore::MapViewState<MapConductor
     get
     set
   }
-  public init(id: Swift::String, mapDesignType: MapConductorForLongdo::LongdoMapDesignType = LongdoDesign.Normal, cameraPosition: MapConductorCore::MapCameraPosition = .Default, uiSettings: MapConductorCore::MapUISettings = MapUISettings())
-  convenience public init(mapDesignType: MapConductorForLongdo::LongdoMapDesignType = LongdoDesign.Normal, cameraPosition: MapConductorCore::MapCameraPosition = .Default, uiSettings: MapConductorCore::MapUISettings = MapUISettings())
-  override final public func getMapViewHolder() -> MapConductorCore::AnyMapViewHolder?
+  public init(id: Swift::String, mapDesignType: MapConductorForLongdo::LongdoMapDesignType = LongdoDesign.Normal, cameraPosition: MapConductorFoundation::MapCameraPosition = .Default, uiSettings: MapConductorFoundation::MapUISettings = MapUISettings())
+  convenience public init(mapDesignType: MapConductorForLongdo::LongdoMapDesignType = LongdoDesign.Normal, cameraPosition: MapConductorFoundation::MapCameraPosition = .Default, uiSettings: MapConductorFoundation::MapUISettings = MapUISettings())
+  override final public func getMapViewHolder() -> MapConductorFoundation::AnyMapViewHolder?
   @objc deinit
 }
-@_hasMissingDesignatedInitializers final public class LongdoMapViewHolder : MapConductorCore::MapViewHolderProtocol {
+@_hasMissingDesignatedInitializers final public class LongdoMapViewHolder : MapConductorFoundation::MapViewHolderProtocol {
   final public let mapView: LongdoMapFramework::LongdoMap
   final public let map: LongdoMapFramework::LongdoMap
-  final public func toScreenOffset(position: any MapConductorCore::GeoPointProtocol) -> CoreFoundation::CGPoint?
-  final public func fromScreenOffset(offset: CoreFoundation::CGPoint) async -> MapConductorCore::GeoPoint?
-  final public func fromScreenOffsetSync(offset: CoreFoundation::CGPoint) -> MapConductorCore::GeoPoint?
+  final public func toScreenOffset(position: any MapConductorFoundation::GeoPointProtocol) -> CoreFoundation::CGPoint?
+  final public func fromScreenOffset(offset: CoreFoundation::CGPoint) async -> MapConductorFoundation::GeoPoint?
+  final public func fromScreenOffsetSync(offset: CoreFoundation::CGPoint) -> MapConductorFoundation::GeoPoint?
   public typealias ActualMap = LongdoMapFramework::LongdoMap
   public typealias ActualMapView = LongdoMapFramework::LongdoMap
   @objc deinit

@@ -11,7 +11,8 @@ import Foundation
 /// The map-view coordinator forwards content sync, taps, camera changes and overlay events here.
 @MainActor
 final class LongdoOverlayBinding {
-    private let scope: MapOverlayScope
+    private let binder: MapViewBinder
+    private var scope: MapViewScope { binder.scope }
 
     private let polylineController: LongdoPolylineController
     private let polygonController: LongdoPolygonController
@@ -54,13 +55,13 @@ final class LongdoOverlayBinding {
 
     init(
         bridge: LongdoBridge,
-        scope: MapOverlayScope,
+        binder: MapViewBinder,
         controller: LongdoViewController,
         serviceRegistry: MapServiceRegistry
     ) {
         self.bridge = bridge
         self.serviceRegistry = serviceRegistry
-        self.scope = scope
+        self.binder = binder
         self.polylineController = LongdoPolylineController(bridge: bridge)
         self.polygonController = LongdoPolygonController(bridge: bridge)
         self.circleController = LongdoCircleController(bridge: bridge)
@@ -117,27 +118,25 @@ final class LongdoOverlayBinding {
         scope.groundImageCollector.setShouldApply { [weak self] in self?.ready ?? false }
         scope.rasterLayerCollector.setShouldApply { [weak self] in self?.ready ?? false }
 
-        bindOverlayCollector(scope.polylineCollector, to: polylineController)
-        bindOverlayCollector(scope.polygonCollector, to: polygonController)
-        bindOverlayCollector(scope.circleCollector, to: circleController)
-        bindOverlayCollector(scope.groundImageCollector, to: groundImageController)
-        bindOverlayCollector(scope.rasterLayerCollector, to: rasterController)
+        binder.bindOverlays(
+            circles: OverlaySink(circleController),
+            polylines: OverlaySink(polylineController),
+            polygons: OverlaySink(polygonController),
+            groundImages: OverlaySink(groundImageController),
+            rasterLayers: OverlaySink(rasterController)
+        )
     }
 
     func sync(_ content: MapViewContent) {
-        scope.polylineCollector.sync(content.polylines.map { $0.state })
-        scope.polygonCollector.sync(content.polygons.map { $0.state })
+        let hostContent = binder.apply(content)
         polygonController.tiler?.refreshIfServerMoved()
         if polylineController.tiler?.setOptions(content.polylineTilingOptions) == true { scope.polylineCollector.flush() }
         if circleController.tiler?.setOptions(content.circleTilingOptions) == true { scope.circleCollector.flush() }
         polylineController.tiler?.refreshIfServerMoved()
         circleController.tiler?.refreshIfServerMoved()
-        scope.circleCollector.sync(content.circles.map { $0.state })
-        scope.groundImageCollector.sync(content.groundImages.map { $0.state })
-        scope.rasterLayerCollector.sync(content.rasterLayers.map { $0.state })
         lastTiling = content.markerTilingOptions
-        guard markerListIdentity.shouldProcess(content.markers) else { return }
-        lastMarkers = content.markers.map { $0.state }
+        guard markerListIdentity.shouldProcess(hostContent.markers) else { return }
+        lastMarkers = hostContent.markers.map { $0.state }
         if ready { applyMarkers() }
     }
 
@@ -150,11 +149,7 @@ final class LongdoOverlayBinding {
     /// Mark the map ready: flush gated collectors and apply markers now the SDK can accept overlays.
     func markReady() {
         ready = true
-        scope.polylineCollector.flush()
-        scope.polygonCollector.flush()
-        scope.circleCollector.flush()
-        scope.groundImageCollector.flush()
-        scope.rasterLayerCollector.flush()
+        binder.flush()
         applyMarkers()
     }
 
