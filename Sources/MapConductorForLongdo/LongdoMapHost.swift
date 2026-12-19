@@ -25,7 +25,7 @@ public final class LongdoMapHost: MapViewCoordinatorBase<LongdoViewState>, Longd
     public func applyCameraRestriction(_ restriction: CameraRestriction?) {
         applyCameraRestriction(restriction, to: controller)
     }
-    private var overlayScope: MapOverlayScope?
+    private var binder: MapViewBinder?
 
     /// マーカークラスタリング等のプラグインへ公開する描画 capability。
     /// android-for-longdo が `MarkerRenderingSupportKey` に登録するのと同じ役割。
@@ -145,11 +145,11 @@ public final class LongdoMapHost: MapViewCoordinatorBase<LongdoViewState>, Longd
         map.addGestureRecognizer(bubblePan)
         self.infoBubblePanRecognizer = bubblePan
 
-        let scope = MapOverlayScope()
-        self.overlayScope = scope
+        let binder = MapViewBinder()
+        self.binder = binder
         let binding = LongdoOverlayBinding(
             bridge: self,
-            scope: scope,
+            binder: binder,
             controller: controller,
             serviceRegistry: state.serviceRegistry
         )
@@ -313,8 +313,8 @@ public final class LongdoMapHost: MapViewCoordinatorBase<LongdoViewState>, Longd
         overlayBinding?.setClusterMarkers(nil)
         overlayBinding?.unbind()
         overlayBinding = nil
-        overlayScope?.clear()
-        overlayScope = nil
+        binder?.unbindOverlays()
+        binder = nil
         // 登録済みオーバーレイコントローラ（拡張モジュール含む）を破棄する。
         controller?.destroy()
         state.setController(nil)
