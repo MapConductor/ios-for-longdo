@@ -159,7 +159,7 @@ public final class LongdoMapHost: MapViewCoordinatorBase<LongdoViewState>, Longd
         // Info bubbles are SwiftUI views hosted in a passthrough container on top of the
         // WebView; geo→screen projection goes through the map's internal MapLibre renderer.
         attachInfoBubbleContainer(to: map)
-        self.infoBubbleCoordinator = InfoBubbleOverlayCoordinator(
+        let infoBubbleCoordinator = InfoBubbleOverlayCoordinator(
             container: infoBubbleContainer,
             project: { [weak self] point in self?.projectToScreen(point) },
             projectionGate: screenProjectionGate(feature: "InfoBubble"),
@@ -171,19 +171,20 @@ public final class LongdoMapHost: MapViewCoordinatorBase<LongdoViewState>, Longd
                 return MarkerIconMetrics(size: icon.size, anchor: icon.anchor, infoAnchor: icon.infoAnchor)
             }
         )
+        self.infoBubbleCoordinator = infoBubbleCoordinator
         binding.setMarkerDragObserver { [weak self] id in
             self?.infoBubbleCoordinator?.updateInfoBubblePosition(for: id)
         }
 
         // Screen-space marker animation layer: shares the info-bubble
         // container (inserted below the bubbles) and the map projection.
-        let animationOverlay = MarkerAnimationOverlayCoordinator(
+        markerAnimationOverlay = MarkerAnimationOverlayCoordinator(
             container: infoBubbleContainer,
             project: { [weak self] point in self?.projectToScreen(point) },
-            projectionGate: screenProjectionGate(feature: "marker animation overlay")
+            projectionGate: screenProjectionGate(feature: "marker animation overlay"),
+            store: binder.scope.markerAnimations
         )
-        self.markerAnimationOverlay = animationOverlay
-        binding.setMarkerAnimationOverlay(animationOverlay)
+        binding.bindOverlays(infoBubbles: infoBubbleCoordinator)
         return map
     }
 
@@ -281,7 +282,6 @@ public final class LongdoMapHost: MapViewCoordinatorBase<LongdoViewState>, Longd
 
     public func updateContent(_ content: MapViewContent) {
         overlayBinding?.sync(content)
-        infoBubbleCoordinator?.syncInfoBubbles(content.infoBubbles)
         infoBubbleCoordinator?.updateAllLayouts()
     }
 
@@ -302,10 +302,10 @@ public final class LongdoMapHost: MapViewCoordinatorBase<LongdoViewState>, Longd
         }
         infoBubblePanRecognizer = nil
         moveDispatcher.cancel()
+        // Finishes the running marker animations and takes the bubbles off.
+        binder?.unbindOverlays()
         markerAnimationOverlay?.unbind()
         markerAnimationOverlay = nil
-        overlayBinding?.setMarkerAnimationOverlay(nil)
-        infoBubbleCoordinator?.unbind()
         infoBubbleCoordinator = nil
         infoBubbleContainer.removeFromSuperview()
         // クラスタ用レンダラ／コントローラも破棄する。
@@ -313,7 +313,6 @@ public final class LongdoMapHost: MapViewCoordinatorBase<LongdoViewState>, Longd
         overlayBinding?.setClusterMarkers(nil)
         overlayBinding?.unbind()
         overlayBinding = nil
-        binder?.unbindOverlays()
         binder = nil
         // 登録済みオーバーレイコントローラ（拡張モジュール含む）を破棄する。
         controller?.destroy()
