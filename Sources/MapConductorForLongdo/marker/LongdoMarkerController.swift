@@ -23,7 +23,7 @@ final class LongdoMarkerController {
     /// other providers: the icon falls from above the map's top edge down to the marker while
     /// the native DOM marker stays hidden (mirrors android-for-longdo, where the marker layer
     /// animates the icon in screen space).
-    var animationOverlay: MarkerAnimationOverlayCoordinator?
+    var animationOverlay: (any MarkerAnimationOverlayHost)?
 
     /// Marker ids whose overlay animation is currently running (their DOM markers stay hidden).
     private var animatingIds: Set<String> = []

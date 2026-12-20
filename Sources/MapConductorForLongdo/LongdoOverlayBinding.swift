@@ -27,15 +27,14 @@ final class LongdoOverlayBinding {
     private weak var serviceRegistry: MapServiceRegistry?
 
     private var ready = false
+    /// The marker list, as the scope's marker collector last handed it. It
+    /// comes only when the list changes (the binder's identity check and the
+    /// collector hand nothing for the same list, which SwiftUI sends on every
+    /// camera frame: 850 ms a time for 144,000 street trees when it was
+    /// sorted again each time). A marker's own changes while the list stays
+    /// reach ``LongdoMarkerTileRenderer`` and ``LongdoMarkerController``
+    /// through their own subscriptions.
     private var lastMarkers: [MarkerState] = []
-    /// 同じ一覧の再送を入口で帰す門番（他プロバイダの `syncMarkers` と同じ）。
-    ///
-    /// SwiftUI はカメラが動くたびに content を送り直してくる。以前はそのたびに全件を
-    /// 振り分けて指紋を比べていたので、14.4 万本の街路樹では 1 回 850ms ほどメイン
-    /// スレッドが止まり、パン中に何度も挟まって操作が重くなっていた。
-    /// 一覧が同じあいだのマーカー個別の変更は、``LongdoMarkerTileRenderer`` と
-    /// ``LongdoMarkerController`` がそれぞれの購読で拾う。
-    private var markerListIdentity = MarkerListIdentity()
 
     /// クラスタリングが接続されている間の描画対象。`nil` のときは通常の `content.markers`。
     ///
@@ -117,26 +116,44 @@ final class LongdoOverlayBinding {
         scope.circleCollector.setShouldApply { [weak self] in self?.ready ?? false }
         scope.groundImageCollector.setShouldApply { [weak self] in self?.ready ?? false }
         scope.rasterLayerCollector.setShouldApply { [weak self] in self?.ready ?? false }
+        scope.markerCollector.setShouldApply { [weak self] in self?.ready ?? false }
+    }
 
+    /// Binds the scope's collectors to the controllers. The host hands what
+    /// shows the bubbles and the marker animations: both need its projection.
+    func bindOverlays(infoBubbles: any InfoBubbleHost) {
         binder.bindOverlays(
+            // The list only: a marker's own changes reach the DOM markers and
+            // the tile renderer through their own subscriptions.
+            markers: OverlaySink(
+                add: { [weak self] in self?.setMarkers($0) },
+                update: { _ in }
+            ),
             circles: OverlaySink(circleController),
             polylines: OverlaySink(polylineController),
             polygons: OverlaySink(polygonController),
             groundImages: OverlaySink(groundImageController),
-            rasterLayers: OverlaySink(rasterController)
+            rasterLayers: OverlaySink(rasterController),
+            infoBubbles: infoBubbles,
+            // The screen-space drop/bounce layer shared with the other providers;
+            // the DOM marker stays hidden while its icon animates there.
+            markerAnimations: { [weak self] in self?.markerController.animationOverlay = $0 }
         )
     }
 
     func sync(_ content: MapViewContent) {
-        let hostContent = binder.apply(content)
+        binder.apply(content)
         polygonController.tiler?.refreshIfServerMoved()
-        if polylineController.tiler?.setOptions(content.polylineTilingOptions) == true { scope.polylineCollector.flush() }
-        if circleController.tiler?.setOptions(content.circleTilingOptions) == true { scope.circleCollector.flush() }
+        if polylineController.tiler?.setOptions(scope.polylineTilingOptions) == true { scope.polylineCollector.flush() }
+        if circleController.tiler?.setOptions(scope.circleTilingOptions) == true { scope.circleCollector.flush() }
         polylineController.tiler?.refreshIfServerMoved()
         circleController.tiler?.refreshIfServerMoved()
-        lastTiling = content.markerTilingOptions
-        guard markerListIdentity.shouldProcess(hostContent.markers) else { return }
-        lastMarkers = hostContent.markers.map { $0.state }
+        // Before the collector hands the list over (after its 5 ms window).
+        lastTiling = scope.markerTilingOptions
+    }
+
+    private func setMarkers(_ states: [MarkerState]) {
+        lastMarkers = states
         if ready { applyMarkers() }
     }
 
@@ -210,12 +227,6 @@ final class LongdoOverlayBinding {
     /// Supplies the geo→view projection used for marker tap hit-testing.
     func setMarkerProjector(_ projector: @escaping (GeoPointProtocol) -> CGPoint?) {
         markerController.projector = projector
-    }
-
-    /// Supplies the screen-space marker animation layer (drop/bounce) shared with the other
-    /// providers; the native DOM marker stays hidden while its icon animates on the overlay.
-    func setMarkerAnimationOverlay(_ overlay: MarkerAnimationOverlayCoordinator?) {
-        markerController.animationOverlay = overlay
     }
 
     /// Hit-tests a map click against markers; returns true when a marker consumed the tap.
