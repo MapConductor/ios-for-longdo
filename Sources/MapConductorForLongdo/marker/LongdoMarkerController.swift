@@ -25,8 +25,11 @@ final class LongdoMarkerController {
     /// animates the icon in screen space).
     var animationOverlay: (any MarkerAnimationOverlayHost)?
 
-    /// Marker ids whose overlay animation is currently running (their DOM markers stay hidden).
-    private var animatingIds: Set<String> = []
+    /// The animation each marker's running overlay run plays (their DOM markers stay hidden).
+    /// A different animation requested meanwhile starts over (the latest run shows the marker).
+    private var animatingIds: [String: MarkerAnimation] = [:]
+    /// The overlay runs of each marker's animations: the latest one shows the marker.
+    private let animationRuns = MarkerAnimationRuns()
 
     /// What each marker's DOM node was last built from.
     ///
@@ -262,7 +265,7 @@ final class LongdoMarkerController {
     /// the marker is simply shown at its target (no legacy geographic interpolation on Longdo).
     private func maybeStartAnimation(_ state: MarkerState) {
         guard let animation = state.getAnimation() else { return }
-        guard !animatingIds.contains(state.id) else { return }
+        guard animatingIds[state.id] != animation else { return }
         // Longdo's marker animation bypasses the core MarkerController and runs in this
         // screen-space overlay, so it must dispatch the same callbacks itself. Android's
         // Longdo overlay follows the same rule. RN uses onAnimateEnd to open an InfoBubble
@@ -275,25 +278,26 @@ final class LongdoMarkerController {
             applyStackOrderIfNeeded()
             return
         }
-        animatingIds.insert(state.id)
         let icon = (state.icon ?? DefaultMarkerIcon()).toBitmapIcon()
-        overlay.start(MarkerAnimationOverlayEntry(
-            id: state.id,
+        let id = state.id
+        animationRuns.play(
+            on: overlay,
             state: state,
             icon: icon,
             animation: animation,
             duration: animation == .Bounce ? 2.0 : 0.3,
-            onFinished: { [weak self] in
+            hide: { animatingIds[id] = animation },
+            show: { [weak self] in self?.animatingIds[id] = nil },
+            ended: { [weak self] in
                 guard let self else { return }
-                self.animatingIds.remove(state.id)
                 state.onAnimateEnd?(state)
-                state.animate(nil)
-                if self.states[state.id] != nil {
-                    self.addOrUpdate(state)
+                // Rebuilt from the state registered now (nothing if it was removed).
+                if let current = self.states[id], self.animatingIds[id] == nil {
+                    self.addOrUpdate(current)
                     self.applyStackOrderIfNeeded()
                 }
             }
-        ))
+        )
     }
 
     /// Route an overlay event to its marker and fire the click/drag callback. Longdo delivers
@@ -354,7 +358,7 @@ final class LongdoMarkerController {
         // Markers with a pending or running drop/bounce animation are rendered invisible: the
         // screen-space overlay draws the falling icon and the DOM marker is rebuilt visible
         // when the animation finishes.
-        let hidden = marker.getAnimation() != nil || animatingIds.contains(marker.id)
+        let hidden = marker.getAnimation() != nil || animatingIds[marker.id] != nil
         let drawOrder = self.drawOrder(marker)
         let target = AppliedMarker(fingerprint: marker.fingerPrint(), hidden: hidden, drawOrder: drawOrder)
         if let previous = applied[marker.id], let existing = objects[marker.id] {
