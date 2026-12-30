@@ -28,7 +28,7 @@ let package = Package(
     dependencies: [
         coreDependency,
         // Official Longdo Map iOS SDK (Framework 4.x). Distributed as a binary XCFramework via SPM.
-        .package(url: "https://github.com/MetamediaTechnology/longdo-map-ios-framework", from: "4.1.4"),
+        .package(url: "https://github.com/MetamediaTechnology/longdo-map-ios-framework", from: "4.2.0"),
     ],
     targets: [
         .target(
