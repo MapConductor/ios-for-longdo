@@ -5,7 +5,7 @@ Longdo Map provider for MapConductor (iOS), the counterpart of `android-for-long
 ## Description
 
 Built on the **official Longdo Map iOS SDK — Longdo Map Framework 4.x** (`LongdoMapFramework`,
-`github.com/MetamediaTechnology/longdo-map-ios-framework`, pinned `from: 4.1.0`, resolves 4.1.4).
+`github.com/MetamediaTechnology/longdo-map-ios-framework`, pinned `from: 4.2.0`).
 The SDK exposes a native Swift bridge over Longdo Map JS API3:
 
 - `map = LongdoMap()`, `map.apiKey = "…"`, `map.options = LongdoMap.Option()`, `map.render()`

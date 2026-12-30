@@ -17,6 +17,7 @@ Pod::Spec.new do |s|
   # LongdoMapFramework.xcframework is dynamic (`Mach-O 64-bit dynamically linked shared library`),
   # and the vendor publishes the pod on CocoaPods trunk, so per ios-sdk/CLAUDE.md's
   # "iOS Provider Distribution" section this stays a plain `s.dependency` - nothing gets embedded
-  # or redistributed by this repo. The version matches the SPM pin in Package.resolved (4.1.4).
+  # or redistributed by this repo. SPM requires 4.2.0, but CocoaPods trunk stops at 4.1.5
+  # (2026-12-30), so the floor here stays at 4.1.4.
   s.dependency "LongdoMapFramework", ">= 4.1.4", "< 5.0"
 end
